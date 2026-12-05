@@ -4,11 +4,11 @@ on:
     inputs:
       version_dir:
         description: "Derlenecek sürüm klasörü"
-        default: "v0.0.5-m2"
+        default: "v0.0.6"
   push:
     branches: [main]
 env:
-  VERSION_DIR: ${{ inputs.version_dir || 'v0.0.5-m2' }}
+  VERSION_DIR: ${{ inputs.version_dir || 'v0.0.6' }}
 jobs:
   apk:
     runs-on: ubuntu-latest

@@ -1,0 +1,30 @@
+// kind: 0 dosya, 1 klasör, 2 ".."   glyph: klasör içi simge (0 yok)
+// icon: dosya simgesi 0 bilinmeyen 1 zip 2 rar 3 7z 4 metin 5 tar 6 gz 7 bz2 8 xz 9 lz4 10 zst 11 jar
+export struct RowData {
+    name: string,
+    info: string,
+    date: string,
+    hidden: bool,
+    selected: bool,
+    kind: int,
+    glyph: int,
+    icon: int,
+    letter: string,
+}
+
+// icon: menü simgesi (icons.slint içindeki MenuIcon), check: -1 yok 0 kapalı 1 açık, trailing: sağda ok
+export struct MenuEntry {
+    label: string,
+    icon: int,
+    check: int,
+    trailing: bool,
+}
+
+// icon: 0 klasör 1 depolama 2 indirilenler 3 müzik 4 belgeler 5 kamera 6 filmler 7 resimler 8 SD kart 9 yıldız
+export struct WaypointRow {
+    name: string,
+    path: string,
+    usage: string,
+    icon: int,
+    custom: bool,
+}

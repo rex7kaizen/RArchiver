@@ -1,0 +1,16 @@
+[package]
+name = "rarchiver-core"
+version = "0.0.6"
+edition = "2021"
+
+[dependencies]
+bzip2 = "0.6.1"
+flate2 = "1.1.11"
+libc = "0.2.191"
+lz4_flex = { version = "0.14.2", default-features = false, features = ["frame", "std"] }
+lzma-rust2 = "0.25.0"
+ruzstd = "0.9.1"
+sevenz-rust2 = { version = "0.25.0", default-features = false, features = ["compress", "aes256"] }
+tar = "0.4.46"
+zip = { version = "9.5.1", default-features = false, features = ["deflate", "aes-crypto"] }
+zip_legacy = { package = "zip", version = "0.6", default-features = false, features = ["deflate"] }

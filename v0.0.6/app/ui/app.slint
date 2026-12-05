@@ -1,0 +1,608 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { RowData, MenuEntry, WaypointRow } from "types.slint";
+import { IconBack, IconClose, IconSearch, IconList, IconGrid, IconMore, IconPlus, IconPaste, IconCheck, IconDoneAll, IconClear, IconStorage, IconNorthEast, FolderIcon, MenuIcon, IconViewDetailed, IconViewCompact, IconViewGrid, IconHiddenToggle, IconSortName, IconSortSize, IconSortDate, IconSortType, IconSortDesc } from "icons.slint";
+import { FileRow, CompactRow, GridCell, DBtn, DialogBox, FieldInput, Spinner, CheckRow, Chip, PanelCell } from "widgets.slint";
+
+export { RowData, MenuEntry, WaypointRow, Theme }
+
+component ToolBtn inherits Rectangle {
+    in property <length> cx;
+    callback clicked;
+    width: 48px;
+    height: 55px;
+    x: root.cx - 24px;
+    @children
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component WpIcon inherits Rectangle {
+    in property <int> icon;
+    width: 30px; height: 26px;
+    if root.icon == 1 || root.icon == 8 : IconStorage { x: 6px; y: 4px; width: 18px; height: 18px; }
+    if root.icon != 1 && root.icon != 8 : FolderIcon {
+        width: 30px;
+        glyph: [0, 0, 5, 7, 4, 3, 6, 8, 0, 0][root.icon];
+    }
+}
+
+// ZArchiver ana ekranı
+// overlay: 0 yok, 1 alt menü, 2 metin girişi, 3 onay/mesaj, 4 parola, 5 ilerleme, 6 arşiv oluştur, 7 bilgi,
+//          8 çakışma, 9 seçim listesi, 10 görünüm/sıralama, 11 waypoint'ler, 12 waypoint ekle
+export component MainWindow inherits Window {
+    preferred-width: 395px;
+    preferred-height: 806px;
+    background: Theme.bg;
+    title: "RArchiver";
+    forward-focus: fs;
+
+    in property <[RowData]> rows;
+    in property <string> folder-name;
+    in property <string> sub-path;
+    // 0 ayrıntılı, 1 kompakt, 2 ızgara
+    in property <int> view-mode: 0;
+    in property <bool> show-time: true;
+    // 0 normal, 1 boş klasör, 2 hata, 3 izin gerekli
+    in property <int> state: 0;
+    in property <string> state-text;
+    in property <bool> select-mode: false;
+    in property <string> select-title;
+    in property <string> select-sub;
+    in property <bool> archive-pick: false;
+    in property <bool> paste-mode: false;
+    in property <bool> search-mode: false;
+    in-out property <string> search-text;
+    in property <bool> searching: false;
+    in property <bool> search-empty: false;
+    in property <[bool]> chips: [false, false, false, false, false, false, false];
+    in property <bool> toast-visible: false;
+    in property <string> toast-text;
+    in property <int> overlay: 0;
+    in property <string> overlay-title;
+    in property <string> overlay-message;
+    in property <[MenuEntry]> menu-items;
+    in-out property <string> input-text;
+    in property <string> input-label;
+    in property <string> input-hint;
+    in property <string> ok-label: "OK";
+    in property <bool> show-cancel: true;
+    in property <float> progress-value: 0;
+    in property <string> progress-current;
+    in property <string> progress-percent;
+    in-out property <bool> keep-awake: false;
+    in property <int> sort-key: 0;
+    in property <bool> sort-desc: false;
+    in property <bool> show-hidden: true;
+    in property <[WaypointRow]> waypoints;
+    in-out property <string> wp-name;
+    in-out property <string> wp-path;
+    in property <string> wp-icon-name;
+    in property <string> choice-label;
+    in property <[MenuEntry]> choice-items;
+    in property <string> arc-format;
+    in property <string> arc-level;
+    in property <string> arc-enc;
+    in property <bool> arc-enc-visible: true;
+    in-out property <string> arc-password;
+    in property <bool> arc-pw-visible: true;
+    in property <string> arc-volume;
+    in property <bool> arc-delete: false;
+    in property <bool> arc-separate: false;
+    in property <bool> arc-sep-ok: true;
+    in property <length> inset-top: 0px;
+    in property <length> inset-bottom: 0px;
+
+    callback back();
+    callback back-key();
+    callback location-tapped();
+    callback search-open();
+    callback search-close();
+    callback search-submit();
+    callback chip-toggled(int);
+    callback view-open();
+    callback more-menu();
+    callback select-all();
+    callback select-exit();
+    callback fab-tapped();
+    callback fab-folder();
+    callback fab-archive();
+    callback fab-file();
+    callback row-tapped(int);
+    callback row-icon-tapped(int);
+    callback row-long(int);
+    callback retry();
+    callback request-permission();
+    callback menu-picked(int);
+    callback overlay-ok();
+    callback overlay-cancel();
+    callback overlay-extra(int);
+    callback arc-pick-format();
+    callback arc-pick-level();
+    callback arc-pick-enc();
+    callback arc-pick-volume();
+    callback arc-pick-dest();
+    callback arc-menu();
+    callback arc-toggle-delete();
+    callback arc-toggle-separate();
+    callback progress-hide();
+    callback keep-awake-toggled();
+    callback view-mode-set(int);
+    callback sort-set(int);
+    callback sort-desc-toggle();
+    callback hidden-toggle();
+    callback wp-picked(int);
+    callback wp-long(int);
+    callback wp-add();
+    callback wp-pick-icon();
+    callback choice-picked(int);
+
+    property <bool> sel-bar: root.select-mode || root.archive-pick || root.paste-mode;
+    property <bool> fab-open: false;
+    property <color> bar: root.sel-bar ? Theme.select-bar : Theme.toolbar;
+    property <length> content-top: root.inset-top + 55px;
+
+    public function focus-root() { fs.focus(); }
+
+    // Android geri tuşu (Slint bunu Key.Back olarak iletir)
+    fs := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Back) { root.back-key(); return accept; }
+            return reject;
+        }
+    }
+
+    VerticalLayout {
+        Rectangle { height: root.inset-top; background: root.bar; }
+
+        // ---------- araç çubuğu (55dp) ----------
+        Rectangle {
+            height: 55px;
+            background: root.bar;
+
+            if root.searching : Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: 2px; background: #FFFFFF55; clip: true;
+                Rectangle {
+                    y: 0px; height: parent.height; width: parent.width * 0.4; background: #FFFFFF;
+                    x: (Math.mod(animation-tick() / 1ms, 1200) / 1200 * 1.4 - 0.4) * parent.width;
+                }
+            }
+
+            Rectangle {
+                x: 4.2px; width: 48px; height: 55px;
+                if !root.sel-bar : IconBack { x: 12px; y: 14.5px; }
+                if root.sel-bar : IconClose { x: 12px; y: 14.5px; }
+                TouchArea { clicked => {
+                    if (root.sel-bar) { root.select-exit(); } else if (root.search-mode) { root.search-close(); } else { root.back(); }
+                } }
+            }
+
+            if !root.search-mode && !root.sel-bar : Rectangle {
+                x: 73px; width: root.width - 73px - 130px; height: 55px;
+                Text { x: 0px; y: 4.9px; width: parent.width; text: root.folder-name; font-size: 20px; font-weight: 500; color: Theme.toolbar-fg; overflow: elide; }
+                Text { x: 0px; y: 31.3px; width: parent.width - 28px; text: root.sub-path; font-size: 16px; color: Theme.toolbar-fg; overflow: elide; }
+                Path {
+                    x: parent.width - 21px; y: 40.3px; width: 9.5px; height: 9.5px; viewbox-width: 10; viewbox-height: 10;
+                    fill: Theme.toolbar-fg; commands: "M10 0 L10 10 L0 10 Z";
+                }
+                TouchArea { clicked => { root.location-tapped(); } }
+            }
+            if root.sel-bar : Rectangle {
+                x: 73px; width: root.width - 73px - 130px; height: 55px;
+                Text { x: 0px; y: 4.9px; width: parent.width; text: root.select-title; font-size: 20px; font-weight: 500; color: Theme.toolbar-fg; overflow: elide; }
+                Text { x: 0px; y: 31.3px; width: parent.width; text: root.select-sub; font-size: 16px; color: #CAC7B6; overflow: elide; }
+            }
+            if root.search-mode && !root.sel-bar : Rectangle {
+                x: 60px; width: root.width - 60px - 140px; height: 55px;
+                FieldInput {
+                    x: 0px; y: 7px; width: parent.width; height: 42px;
+                    value <=> root.search-text; hint: "Search";
+                    accepted => { root.search-submit(); }
+                }
+            }
+
+            if !root.search-mode && !root.sel-bar : ToolBtn {
+                cx: root.width - 113.1px; clicked => { root.search-open(); }
+                IconSearch { x: 12px; y: 14.5px; }
+            }
+            if root.search-mode && !root.sel-bar : ToolBtn {
+                cx: root.width - 113.1px; clicked => { if (root.search-text == "") { root.search-close(); } else { root.search-text = ""; root.search-submit(); } }
+                IconClear { x: 12px; y: 14.5px; }
+            }
+            if root.sel-bar && !root.paste-mode : ToolBtn {
+                cx: root.width - 113.1px; clicked => { root.select-all(); }
+                IconDoneAll { x: 12px; y: 14.5px; }
+            }
+            if !root.paste-mode : ToolBtn {
+                cx: root.width - 64.4px; clicked => { root.view-open(); }
+                if root.view-mode != 2 : IconList { x: 12px; y: 14.5px; }
+                if root.view-mode == 2 : IconGrid { x: 12px; y: 14.5px; }
+            }
+            if !root.paste-mode : ToolBtn {
+                cx: root.width - 22px; clicked => { root.more-menu(); }
+                IconMore { x: 12px; y: 14.5px; }
+            }
+        }
+        if root.sel-bar : Rectangle { height: 2px; background: Theme.accent; }
+
+        if root.search-mode : Rectangle {
+            height: 46px; background: root.bar;
+            Flickable {
+                HorizontalLayout {
+                    padding-left: 5px; padding-top: 5px; spacing: 6px; alignment: start;
+                    Chip { kind: 0; label: ""; tone: #F44336; on: root.chips[0]; clicked => { root.chip-toggled(0); } }
+                    Chip { kind: 1; label: "APK"; tone: #FF8A3D; on: root.chips[1]; clicked => { root.chip-toggled(1); } }
+                    Chip { kind: 2; label: "Archive"; tone: #FF9800; on: root.chips[2]; clicked => { root.chip-toggled(2); } }
+                    Chip { kind: 3; label: "Audio"; tone: #D500F9; on: root.chips[3]; clicked => { root.chip-toggled(3); } }
+                    Chip { kind: 4; label: "Document"; tone: #2979FF; on: root.chips[4]; clicked => { root.chip-toggled(4); } }
+                    Chip { kind: 5; label: "Image"; tone: #4CAF50; on: root.chips[5]; clicked => { root.chip-toggled(5); } }
+                    Chip { kind: 6; label: "Video"; tone: #AB47BC; on: root.chips[6]; clicked => { root.chip-toggled(6); } }
+                }
+            }
+        }
+
+        // ---------- içerik ----------
+        Rectangle {
+            vertical-stretch: 1;
+
+            if root.view-mode != 2 && root.state != 2 && root.state != 3 : listarea := Rectangle {
+                lv := ListView {
+                    x: 0px; y: 0px; width: parent.width; height: parent.height;
+                    vertical-scrollbar-policy: always-off;
+                    for r[i] in root.rows : Rectangle {
+                        height: root.view-mode == 0 ? 49.5px : 34px;
+                        if root.view-mode == 0 : FileRow {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            item: r; show-time: root.show-time;
+                            tapped => { root.row-tapped(i); }
+                            icon-tapped => { root.row-icon-tapped(i); }
+                            long-pressed => { root.row-long(i); }
+                        }
+                        if root.view-mode == 1 : CompactRow {
+                            x: 0px; y: 0px; width: parent.width; height: parent.height;
+                            item: r; show-time: root.show-time;
+                            tapped => { root.row-tapped(i); }
+                            icon-tapped => { root.row-icon-tapped(i); }
+                            long-pressed => { root.row-long(i); }
+                        }
+                    }
+                }
+                property <length> vh: lv.content-height;
+                property <length> thumb: 48px;
+                property <float> frac: (-lv.content-y) / max(1px, listarea.vh - lv.height);
+                property <int> letter-idx: Math.max(0, Math.min(root.rows.length - 1, Math.round(listarea.frac * (root.rows.length - 1))));
+                if vh > lv.height + 1px : Rectangle {
+                    x: parent.width - 28px; y: 0px; width: 28px; height: parent.height;
+                    Rectangle { x: 20.3px; width: 7.7px; height: parent.height; background: Theme.strip; }
+                    thumbr := Rectangle {
+                        x: 20.3px; width: 7.7px; height: listarea.thumb;
+                        y: min(parent.height - self.height, max(0px, (-lv.content-y) / max(1px, listarea.vh - lv.height) * (parent.height - self.height)));
+                        background: sta.pressed ? Theme.fab : Theme.strip-thumb;
+                    }
+                    sta := TouchArea {
+                        x: 0px; width: parent.width; height: parent.height;
+                        moved => {
+                            lv.content-y = -(max(0.0, min(1.0, (self.mouse-y - listarea.thumb / 2) / max(1px, parent.height - listarea.thumb))) * (listarea.vh - lv.height));
+                        }
+                        pointer-event(e) => {
+                            if (e.kind == PointerEventKind.down) {
+                                lv.content-y = -(max(0.0, min(1.0, (self.mouse-y - listarea.thumb / 2) / max(1px, parent.height - listarea.thumb))) * (listarea.vh - lv.height));
+                            }
+                        }
+                    }
+                    if sta.pressed : Rectangle {
+                        x: -17px - 59px - 0.3px; width: 59px; height: 59px; border-radius: 29.5px; background: Theme.fab;
+                        y: thumbr.y + thumbr.height / 2 - 33px - 29.5px;
+                        Text { width: parent.width; height: parent.height; text: root.rows[listarea.letter-idx].letter; color: white; font-size: 26px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+            }
+
+            if root.view-mode == 2 && root.state != 2 && root.state != 3 : Flickable {
+                property <int> cols: max(3, Math.floor(self.width / 92px));
+                property <length> cw: self.width / cols;
+                content-width: self.width;
+                content-height: Math.ceil(root.rows.length / cols) * 88px + 80px;
+                for r[i] in root.rows : GridCell {
+                    item: r;
+                    x: Math.mod(i, parent.cols) * parent.cw;
+                    y: Math.floor(i / parent.cols) * 88px;
+                    width: parent.cw; height: 88px;
+                    tapped => { root.row-tapped(i); }
+                    long-pressed => { root.row-long(i); }
+                }
+            }
+
+            if root.state == 1 && !root.search-mode : Text {
+                y: 120px; width: parent.width; text: "Empty folder";
+                color: Theme.hint; font-size: 16px; horizontal-alignment: center;
+            }
+            if root.search-empty : Text {
+                y: parent.height * 0.4; width: parent.width; text: "No files found";
+                color: Theme.hint; font-size: 20px; horizontal-alignment: center;
+            }
+            if root.state == 2 || root.state == 3 : VerticalLayout {
+                alignment: center; spacing: 14px; padding: 32px;
+                Text { text: root.state == 3 ? "File access required" : "Cannot open folder"; color: Theme.text; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+                Text { text: root.state-text; color: Theme.text2; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; }
+                Rectangle {
+                    height: 44px; border-radius: 22px; background: Theme.fab;
+                    Text { text: root.state == 3 ? "Grant access" : "Retry"; color: Theme.fab-fg; font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { if (root.state == 3) { root.request-permission(); } else { root.retry(); } } }
+                }
+            }
+        }
+    }
+
+    // ---------- FAB (56dp; açılınca üç mini FAB + X) ----------
+    if root.fab-open : TouchArea { clicked => { root.fab-open = false; } }
+    if root.fab-open : Rectangle {
+        x: root.width - 21.6px - 56px + 5px; width: 46px; height: 46px; border-radius: 23px; background: Theme.fab;
+        y: root.height - root.inset-bottom - 3.3px - 56px - 16px - 46px;
+        MenuIcon { x: 11px; y: 11px; kind: 15; tint: white; }
+        TouchArea { clicked => { root.fab-open = false; root.fab-file(); } }
+    }
+    if root.fab-open : Rectangle {
+        x: root.width - 21.6px - 56px + 5px; width: 46px; height: 46px; border-radius: 23px; background: Theme.fab;
+        y: root.height - root.inset-bottom - 3.3px - 56px - 16px - 46px - 50px;
+        MenuIcon { x: 11px; y: 11px; kind: 16; tint: white; }
+        TouchArea { clicked => { root.fab-open = false; root.fab-archive(); } }
+    }
+    if root.fab-open : Rectangle {
+        x: root.width - 21.6px - 56px + 5px; width: 46px; height: 46px; border-radius: 23px; background: Theme.fab;
+        y: root.height - root.inset-bottom - 3.3px - 56px - 16px - 46px - 100px;
+        MenuIcon { x: 11px; y: 11px; kind: 14; tint: white; }
+        TouchArea { clicked => { root.fab-open = false; root.fab-folder(); } }
+    }
+    if !root.search-mode && !(root.select-mode && !root.archive-pick) && root.state != 3 : Rectangle {
+        x: root.width - 21.6px - 56px; y: root.height - root.inset-bottom - 3.3px - 56px;
+        width: 56px; height: 56px; border-radius: 28px;
+        background: Theme.fab;
+        drop-shadow-blur: 8px; drop-shadow-color: #00000080; drop-shadow-offset-y: 3px;
+        if !root.paste-mode && !root.archive-pick && !root.fab-open : IconPlus { x: 16px; y: 16px; tint: Theme.fab-fg; }
+        if !root.paste-mode && !root.archive-pick && root.fab-open : IconClose { x: 16px; y: 16px; tint: Theme.fab-fg; }
+        if root.paste-mode : IconPaste { x: 16px; y: 16px; tint: Theme.fab-fg; }
+        if root.archive-pick && !root.paste-mode : IconCheck { x: 16px; y: 16px; tint: Theme.fab-fg; }
+        TouchArea { clicked => {
+            if (root.paste-mode || root.archive-pick) { root.fab-tapped(); } else { root.fab-open = !root.fab-open; }
+        } }
+    }
+
+    // ---------- kısa bildirim (Android Toast gibi) ----------
+    if root.toast-visible : Rectangle {
+        height: 43px;
+        width: tt.preferred-width + 16px + 20px + 13px + 18px;
+        x: (root.width - self.width) / 2;
+        y: root.height - root.inset-bottom - 105px - 43px;
+        border-radius: 21.5px;
+        background: Theme.toast;
+        Image { x: 16px; y: 11.5px; width: 20px; height: 20px; source: @image-url("assets/appicon.png"); }
+        tt := Text { x: 49px; height: parent.height; text: root.toast-text; color: #F4F1E8; font-size: 14px; vertical-alignment: center; }
+    }
+
+    // ---------- yer paylaşımları ----------
+    if root.overlay != 0 : Rectangle {
+        background: root.overlay == 10 || root.overlay == 11 ? #00000066 : #000000A0;
+        TouchArea { clicked => { root.overlay-cancel(); } }
+
+        if root.overlay == 1 : Rectangle {
+            x: 0px; width: root.width;
+            height: min(52px + root.menu-items.length * 48.4px + root.inset-bottom, root.height * 0.8);
+            y: root.height - self.height;
+            background: Theme.dialog;
+            border-top-left-radius: 22px; border-top-right-radius: 22px;
+            TouchArea { }
+            Text { x: 12px; y: 0px; width: parent.width - 24px; height: 50px; text: root.overlay-title; color: Theme.text; font-size: 18px; vertical-alignment: center; overflow: elide; }
+            Rectangle { x: 0px; y: 50px; width: parent.width; height: 1px; background: Theme.divider; }
+            ListView {
+                x: 0px; y: 51px; width: parent.width; height: parent.height - 51px - root.inset-bottom;
+                vertical-scrollbar-policy: always-off;
+                for m[i] in root.menu-items : Rectangle {
+                    height: 48.4px;
+                    background: mta.pressed ? Theme.press : transparent;
+                    if m.icon > 0 : MenuIcon { x: 8px; y: 12.2px; kind: m.icon; tint: Theme.text; }
+                    Text { x: 44px; width: parent.width - 44px - 48px; height: parent.height; text: m.label; color: Theme.text; font-size: 16px; vertical-alignment: center; overflow: elide; }
+                    if m.trailing : IconNorthEast { x: parent.width - 36px; y: 12.2px; tint: Theme.text; }
+                    if m.check >= 0 : Rectangle {
+                        x: parent.width - 36px; y: 14.2px; width: 20px; height: 20px; border-radius: 10px;
+                        border-width: 2px; border-color: m.check == 1 ? Theme.accent : Theme.underline;
+                        if m.check == 1 : Rectangle { x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+                    }
+                    mta := TouchArea { clicked => { root.menu-picked(i); } }
+                }
+            }
+        }
+
+        if root.overlay == 10 : Rectangle {
+            x: root.width - 262px; y: root.content-top - 2px; width: 254px; height: 196px;
+            background: Theme.toolbar; border-radius: 2px;
+            drop-shadow-blur: 12px; drop-shadow-color: #00000099;
+            TouchArea { }
+            Text { x: 10px; y: 5px; text: "View"; color: Theme.toolbar-fg; font-size: 15px; }
+            PanelCell { x: 5px; y: 28px; label: "Detailed"; on: root.view-mode == 0; clicked => { root.view-mode-set(0); } IconViewDetailed { x: 11px; y: 2px; } }
+            PanelCell { x: 53px; y: 28px; label: "Compact"; on: root.view-mode == 1; clicked => { root.view-mode-set(1); } IconViewCompact { x: 11px; y: 2px; } }
+            PanelCell { x: 101px; y: 28px; label: "Grid"; on: root.view-mode == 2; clicked => { root.view-mode-set(2); } IconViewGrid { x: 11px; y: 2px; } }
+            PanelCell { x: 197px; y: 28px; label: "Hidden"; on: root.show-hidden; clicked => { root.hidden-toggle(); } IconHiddenToggle { x: 11px; y: 2px; } }
+            Text { x: 10px; y: 96px; text: "Sort"; color: Theme.toolbar-fg; font-size: 15px; }
+            PanelCell { x: 5px; y: 120px; label: "Name"; on: root.sort-key == 0; clicked => { root.sort-set(0); } IconSortName { x: 12px; y: 1px; } }
+            PanelCell { x: 53px; y: 120px; label: "Size"; on: root.sort-key == 2; clicked => { root.sort-set(2); } IconSortSize { x: 11px; y: 2px; } }
+            PanelCell { x: 101px; y: 120px; label: "Date"; on: root.sort-key == 1; clicked => { root.sort-set(1); } IconSortDate { x: 11px; y: 2px; } }
+            PanelCell { x: 149px; y: 120px; label: "Type"; on: root.sort-key == 3; clicked => { root.sort-set(3); } IconSortType { x: 11px; y: 2px; } }
+            PanelCell { x: 197px; y: 120px; label: "Desc"; on: root.sort-desc; clicked => { root.sort-desc-toggle(); } IconSortDesc { x: 11px; y: 2px; } }
+        }
+
+        if root.overlay == 11 : Rectangle {
+            x: 0px; y: root.content-top; width: root.width;
+            height: min((root.waypoints.length + 1) * 54px + 4px, root.height - root.content-top - 24px);
+            background: Theme.bg;
+            TouchArea { }
+            ListView {
+                x: 0px; y: 0px; width: parent.width; height: parent.height - 49.5px;
+                vertical-scrollbar-policy: always-off;
+                for w[i] in root.waypoints : Rectangle {
+                    height: 54px;
+                    background: wta.pressed ? Theme.press : transparent;
+                    WpIcon { x: 9px; y: 14px; icon: w.icon; }
+                    Text { x: 57px; y: 6px; width: parent.width - 57px - 110px; text: w.name; color: Theme.text; font-size: 16px; overflow: elide; }
+                    Text { x: 57px; y: 29px; width: parent.width - 57px - 110px; text: w.path; color: Theme.text2; font-size: 13px; overflow: elide; }
+                    Text { x: parent.width - 110px; y: 10px; width: 100px; height: 36px; text: w.usage; color: Theme.text; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; wrap: word-wrap; }
+                    wta := TouchArea { clicked => { root.wp-picked(i); } }
+                    Timer { interval: 500ms; running: wta.pressed && w.custom; triggered => { root.wp-long(i); } }
+                }
+            }
+            Rectangle {
+                x: 0px; y: parent.height - 49.5px; width: parent.width; height: 49.5px;
+                background: addta.pressed ? Theme.press : transparent;
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: Theme.divider; }
+                MenuIcon { x: 12px; y: 13px; kind: 17; tint: Theme.accent; }
+                Text { x: 57px; height: parent.height; text: "Add waypoint"; color: Theme.accent; font-size: 16px; vertical-alignment: center; }
+                addta := TouchArea { clicked => { root.wp-add(); } }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+
+                if root.overlay == 2 : DialogBox {
+                    title: root.overlay-title; dw: min(342px, root.width - 36px);
+                    FieldInput { value <=> root.input-text; label: root.input-label; hint: root.input-hint; accepted => { root.overlay-ok(); } }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 14px; padding-right: 8px;
+                        DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                        DBtn { label: root.ok-label; clicked => { root.overlay-ok(); } }
+                    }
+                }
+
+                if root.overlay == 3 : DialogBox {
+                    title: root.overlay-title; dw: min(342px, root.width - 36px);
+                    Text { x: 4px; text: root.overlay-message; color: Theme.label; font-size: 16px; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 10px; padding-right: 8px;
+                        if root.show-cancel : DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                        DBtn { label: root.ok-label; clicked => { root.overlay-ok(); } }
+                    }
+                }
+
+                if root.overlay == 4 : DialogBox {
+                    title: root.overlay-title; dw: min(342px, root.width - 36px);
+                    Text { x: 4px; text: root.overlay-message; color: Theme.label; font-size: 14px; wrap: word-wrap; }
+                    FieldInput { value <=> root.input-text; label: "Password:"; hint: "Enter password"; secret: true; eye: true; accepted => { root.overlay-ok(); } }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 14px; padding-right: 8px;
+                        DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                        DBtn { label: "OK"; clicked => { root.overlay-ok(); } }
+                    }
+                }
+
+                if root.overlay == 5 : Rectangle {
+                    width: min(343px, root.width - 52px);
+                    height: pv.preferred-height;
+                    background: Theme.dialog; border-radius: 4px;
+                    drop-shadow-blur: 24px; drop-shadow-color: #00000099;
+                    TouchArea { }
+                    pv := VerticalLayout {
+                        padding: 14px; padding-top: 18px; spacing: 10px;
+                        Text { x: 0px; text: root.overlay-title; color: Theme.text; font-size: 19px; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { horizontal-stretch: 1; text: root.progress-current; color: Theme.label; font-size: 16px; wrap: word-wrap; }
+                            Text { width: 44px; text: root.progress-percent; color: Theme.label; font-size: 16px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
+                        }
+                        Rectangle {
+                            height: 4px; background: Theme.track;
+                            Rectangle { width: parent.width * root.progress-value; height: parent.height; background: Theme.accent; }
+                        }
+                        CheckRow { label: "Keep the screen from turning off"; on: root.keep-awake; toggled => { root.keep-awake-toggled(); } }
+                        HorizontalLayout {
+                            alignment: end; padding-top: 8px; padding-right: 6px; spacing: 6px;
+                            DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                            DBtn { label: "HIDE"; clicked => { root.progress-hide(); } }
+                        }
+                    }
+                }
+
+                if root.overlay == 6 : DialogBox {
+                    title: "Create archive"; dw: min(342px, root.width - 36px);
+                    menu-button: true; menu-clicked => { root.arc-menu(); }
+                    Rectangle {
+                        height: 64px;
+                        FieldInput { x: 0px; width: parent.width - 58px; label: "Archive:"; value <=> root.input-text; autofocus: false; }
+                        Rectangle {
+                            x: parent.width - 50px; y: 12px; width: 50px; height: 46px; background: Theme.btn-gray; border-radius: 2px;
+                            Text { width: parent.width; height: parent.height; text: "..."; color: Theme.text; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.arc-pick-dest(); } }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Spinner { label: "Archive format:"; value: root.arc-format; clicked => { root.arc-pick-format(); } }
+                        Spinner { label: "Compression level:"; value: root.arc-level; clicked => { root.arc-pick-level(); } }
+                    }
+                    if root.arc-enc-visible : Spinner { label: "Encryption:"; value: root.arc-enc; clicked => { root.arc-pick-enc(); } }
+                    if root.arc-pw-visible : FieldInput { label: "Password:"; hint: "Enter password"; value <=> root.arc-password; secret: true; eye: true; autofocus: false; }
+                    Spinner { label: "Split into volumes:"; value: root.arc-volume; clicked => { root.arc-pick-volume(); } }
+                    CheckRow { label: "Delete source files after compression"; on: root.arc-delete; toggled => { root.arc-toggle-delete(); } }
+                    CheckRow { label: "Create separate archive"; on: root.arc-separate; enabled: root.arc-sep-ok; toggled => { root.arc-toggle-separate(); } }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 12px; padding-right: 8px;
+                        DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                        DBtn { label: "OK"; clicked => { root.overlay-ok(); } }
+                    }
+                }
+
+                if root.overlay == 7 : DialogBox {
+                    title: root.overlay-title; dw: min(342px, root.width - 36px);
+                    Text { x: 4px; text: root.overlay-message; color: Theme.text; font-size: 15px; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 10px; padding-right: 8px;
+                        DBtn { label: "OK"; clicked => { root.overlay-ok(); } }
+                    }
+                }
+
+                if root.overlay == 8 : DialogBox {
+                    title: root.overlay-title; dw: min(342px, root.width - 36px);
+                    Text { x: 4px; text: root.overlay-message; color: Theme.label; font-size: 15px; wrap: word-wrap; }
+                    VerticalLayout {
+                        padding-top: 6px;
+                        DBtn { label: "SKIP"; clicked => { root.overlay-extra(0); } }
+                        DBtn { label: "OVERWRITE"; clicked => { root.overlay-extra(1); } }
+                        DBtn { label: "KEEP BOTH"; clicked => { root.overlay-extra(2); } }
+                        DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                    }
+                }
+
+                if root.overlay == 9 : Rectangle {
+                    width: min(300px, root.width - 36px);
+                    height: min(46px + root.choice-items.length * 48.4px + 8px, root.height - 120px);
+                    background: Theme.dialog; border-radius: 4px;
+                    drop-shadow-blur: 24px; drop-shadow-color: #00000099;
+                    TouchArea { }
+                    Text { x: 14px; y: 0px; height: 46px; text: root.choice-label; color: Theme.label; font-size: 15px; vertical-alignment: center; }
+                    ListView {
+                        x: 0px; y: 46px; width: parent.width; height: parent.height - 46px - 8px;
+                        vertical-scrollbar-policy: always-off;
+                        for c[i] in root.choice-items : Rectangle {
+                            height: 48.4px;
+                            background: cta.pressed ? Theme.press : transparent;
+                            Text { x: 24px; width: parent.width - 48px; height: parent.height; text: c.label; color: Theme.text; font-size: 18px; vertical-alignment: center; overflow: elide; }
+                            cta := TouchArea { clicked => { root.choice-picked(i); } }
+                        }
+                    }
+                }
+
+                if root.overlay == 12 : DialogBox {
+                    title: "Add waypoint"; dw: min(342px, root.width - 36px);
+                    FieldInput { label: "Name:"; value <=> root.wp-name; }
+                    Spinner { label: "Icon:"; value: root.wp-icon-name; clicked => { root.wp-pick-icon(); } }
+                    FieldInput { label: "Path:"; value <=> root.wp-path; autofocus: false; }
+                    HorizontalLayout {
+                        alignment: end; padding-top: 12px; padding-right: 8px;
+                        DBtn { label: "CANCEL"; clicked => { root.overlay-cancel(); } }
+                        DBtn { label: "OK"; clicked => { root.overlay-ok(); } }
+                    }
+                }
+            }
+        }
+    }
+}

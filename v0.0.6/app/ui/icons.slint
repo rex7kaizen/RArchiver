@@ -1,0 +1,149 @@
+import { Theme } from "theme.slint";
+
+component Ic inherits Path {
+    in property <color> tint: Theme.toolbar-fg;
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: tint;
+}
+
+export component IconBack inherits Ic { commands: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"; }
+export component IconClose inherits Ic { commands: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"; }
+export component IconSearch inherits Ic { commands: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"; }
+export component IconList inherits Ic { commands: "M3 7.2h2.6v2.4H3z M7.4 7.2H21v2.4H7.4z M3 10.8h2.6v2.4H3z M7.4 10.8H21v2.4H7.4z M3 14.4h2.6v2.4H3z M7.4 14.4H21v2.4H7.4z"; }
+export component IconGrid inherits Ic { commands: "M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"; }
+export component IconMore inherits Ic { commands: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"; }
+export component IconPlus inherits Ic { commands: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"; }
+export component IconPaste inherits Ic { commands: "M19 2h-4.18C14.4.84 13.3 0 12 0S9.6.84 9.18 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"; }
+export component IconDoneAll inherits Ic { commands: "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"; }
+export component IconCheck inherits Ic { commands: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"; }
+
+// Klasör ikonu: ZArchiver'ın gerçek şekli (arka sekme, ön panel, beyaz etiket, alt şerit)
+// 120x98 birimlik çizim, 44x36 px. glyph: 0 yok, 1 alarm, 2 android, 3 kamera, 4 evrak çantası,
+// 5 indir, 6 film, 7 kulaklık, 8 resim, 9 yukarı ok (".." satırı)
+export component FolderIcon inherits Rectangle {
+    in property <int> glyph: 0;
+    width: 44px;
+    height: self.width * 0.818;
+    Path {
+        width: 100%; height: 100%; viewbox-width: 120; viewbox-height: 98;
+        fill: Theme.folder-back;
+        commands: "M0 8 Q0 0 8 0 L64 0 L69 12 L69 40 L0 40 Z";
+    }
+    Path {
+        width: 100%; height: 100%; viewbox-width: 120; viewbox-height: 98;
+        fill: Theme.folder-front;
+        commands: "M0 23 L56 23 L61 12 Q62 11 65 11 L112 11 Q120 11 120 19 L120 98 L0 98 Z";
+    }
+    Path {
+        width: 100%; height: 100%; viewbox-width: 120; viewbox-height: 98;
+        fill: Theme.folder-bottom;
+        commands: "M0 93 L120 93 L120 98 L0 98 Z";
+    }
+    Path {
+        width: 100%; height: 100%; viewbox-width: 120; viewbox-height: 98;
+        fill: Theme.slit;
+        commands: "M9 15 L60 15 L57 23 L9 23 Z";
+    }
+    if root.glyph == 9 : Path {
+        width: 100%; height: 100%; viewbox-width: 120; viewbox-height: 98;
+        fill: Theme.up-arrow;
+        commands: "M79.5 17 L112 46 L91 46 L91 82 L70 82 L70 46 L48 46 Z";
+    }
+    // 61,38 noktasından başlayan 46x46 kutu (≈ 22.4px, 13.9px; 16.8px boyut)
+    if root.glyph == 1 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"; }
+    if root.glyph == 2 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 1.23 12.95 1 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 5.01 6 7h12c0-1.99-.97-3.75-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"; }
+    if root.glyph == 3 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"; }
+    if root.glyph == 4 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"; }
+    if root.glyph == 5 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"; }
+    if root.glyph == 6 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"; }
+    if root.glyph == 7 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z"; }
+    if root.glyph == 10 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"; }
+    if root.glyph == 8 : Path { x: root.width * 0.507; y: root.width * 0.316; width: root.width * 0.382; height: root.width * 0.382; viewbox-width: 24; viewbox-height: 24; fill: white;
+        commands: "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"; }
+}
+
+// Dosya ikonu: kullanıcının sağladığı çizimler (şeffaflaştırıldı). 115x129 px, 42x47 dp
+export component FileThumb inherits Image {
+    in property <int> icon: 0;
+    width: 42px;
+    height: 47px;
+    image-fit: contain;
+    source: [
+        @image-url("assets/unknown.png"), @image-url("assets/zip.png"), @image-url("assets/rar.png"), @image-url("assets/7z.png"),
+        @image-url("assets/txt.png"), @image-url("assets/tar.png"), @image-url("assets/gz.png"), @image-url("assets/bz2.png"),
+        @image-url("assets/xz.png"), @image-url("assets/lz4.png"), @image-url("assets/zst.png"), @image-url("assets/jar.png")
+    ][icon];
+}
+
+// ---- menü simgeleri (Material) ----
+// 0 yok 1 indir/sıkıştır 2 kopyala 3 kes 4 sil 5 yeniden adlandır 6 bilgi 7 yer imi 8 göz 9 paylaş 10 aç(yeni pencere)
+// 11 arşivden çıkar 12 sına 13 yükle 14 klasör 15 dosya 16 arşiv kutusu 17 artı
+export component MenuIcon inherits Path {
+    in property <int> kind;
+    in property <color> tint: Theme.text;
+    width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24; fill: tint;
+    commands: [
+        "",
+        "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
+        "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+        "M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z",
+        "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+        "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+        "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+        "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z",
+        "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+        "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z",
+        "M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z",
+        "M20.55 5.22l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.15.55L3.46 5.22C3.17 5.57 3 6.01 3 6.5V19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.49-.17-.93-.45-1.28zM12 9.5l5.5 5.5H14v2h-4v-2H6.5L12 9.5zM5.12 5l.81-1h12l.94 1H5.12z",
+        "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+        "M3 16h2v3h14v-3h2v3c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2v-3zm4-3.5l1.41-1.41L11 13.67V3h2v10.67l2.59-2.58L17 12.5l-5 5z",
+        "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+        "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z",
+        "M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.15.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z",
+        "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"
+    ][kind];
+}
+
+export component IconNorthEast inherits Ic { commands: "M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5z"; }
+export component IconDropdown inherits Ic { commands: "M7 10l5 5 5-5z"; }
+export component IconEye inherits Ic { commands: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"; }
+export component IconEyeOff inherits Ic { commands: "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"; }
+export component IconClear inherits Ic { commands: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"; }
+export component IconStorage inherits Rectangle {
+    width: 18px; height: 18px; border-radius: 2px; background: #4CAF50;
+    Rectangle { x: 4px; y: 11px; width: 10px; height: 2px; background: white; }
+}
+
+// Görünüm/sıralama paneli simgeleri
+export component IconViewDetailed inherits Ic { commands: "M3 14h4v-4H3v4zm0 5h4v-4H3v4zM3 9h4V5H3v4zm5 5h13v-4H8v4zm0 5h13v-4H8v4zM8 5v4h13V5H8z"; }
+export component IconViewCompact inherits Ic { commands: "M3 7.2h2.6v2.4H3z M7.4 7.2H21v2.4H7.4z M3 10.8h2.6v2.4H3z M7.4 10.8H21v2.4H7.4z M3 14.4h2.6v2.4H3z M7.4 14.4H21v2.4H7.4z"; }
+export component IconViewGrid inherits Ic { commands: "M3 4h4v4H3z M8 4h4v4H8z M13 4h4v4h-4z M18 4h3v4h-3z M3 9h4v4H3z M8 9h4v4H8z M13 9h4v4h-4z M18 9h3v4h-3z M3 14h4v4H3z M8 14h4v4H8z M13 14h4v4h-4z M18 14h3v4h-3z"; }
+export component IconHiddenToggle inherits Ic { commands: "M3 5h9v14H3z M14 5h2v2h-2z M18 5h3v2h-3z M14 9h2v2h-2z M20 9h1v2h-1z M14 13h2v2h-2z M20 13h1v2h-1z M14 17h2v2h-2z M18 17h3v2h-3z"; }
+export component IconSortSize inherits Ic { commands: "M3 6h18v2.5H3z M3 11h12v2.5H3z M3 16h6v2.5H3z"; }
+export component IconSortDate inherits Ic { commands: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM11 11h5v5h-5z"; }
+export component IconSortType inherits Ic { commands: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"; }
+export component IconSortDesc inherits Ic { commands: "M9 3L5 7h3v7h2V7h3zm7 14v-7h-2v7h-3l4 4 4-4z"; }
+export component IconSortName inherits Rectangle {
+    width: 24px; height: 24px;
+    Text { x: 0px; y: 4px; width: 24px; text: "AZ"; color: Theme.toolbar-fg; font-size: 12px; font-weight: 700; horizontal-alignment: center; }
+    Path { x: 8px; y: 0px; width: 8px; height: 5px; viewbox-width: 8; viewbox-height: 5; fill: Theme.toolbar-fg; commands: "M4 0 L8 5 L0 5 Z"; }
+    Path { x: 8px; y: 19px; width: 8px; height: 5px; viewbox-width: 8; viewbox-height: 5; fill: Theme.toolbar-fg; commands: "M0 0 L8 0 L4 5 Z"; }
+}
+
+// Arama çipi simgeleri
+export component IconApk inherits Path { in property <color> tint: Theme.toolbar-fg; width: 20px; height: 20px; viewbox-width: 24; viewbox-height: 24; stroke: tint; stroke-width: 2px; fill: transparent; commands: "M4 5h16v14H4z M4 8h16"; }
+export component IconHeadphones inherits Path { in property <color> tint: Theme.toolbar-fg; width: 20px; height: 20px; viewbox-width: 24; viewbox-height: 24; fill: tint; commands: "M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z"; }
+export component IconDoc inherits Path { in property <color> tint: Theme.toolbar-fg; width: 20px; height: 20px; viewbox-width: 24; viewbox-height: 24; fill: tint; commands: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zM16 18H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"; }
+export component IconImage inherits Path { in property <color> tint: Theme.toolbar-fg; width: 20px; height: 20px; viewbox-width: 24; viewbox-height: 24; fill: tint; commands: "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"; }
+export component IconVideo inherits Path { in property <color> tint: Theme.toolbar-fg; width: 20px; height: 20px; viewbox-width: 24; viewbox-height: 24; fill: tint; commands: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"; }

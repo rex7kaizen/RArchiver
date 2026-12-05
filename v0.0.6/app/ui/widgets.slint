@@ -1,0 +1,223 @@
+import { Theme } from "theme.slint";
+import { RowData } from "types.slint";
+import { FolderIcon, FileThumb, MenuIcon, IconCheck, IconDropdown, IconEye, IconEyeOff, IconApk, IconHeadphones, IconDoc, IconImage, IconVideo } from "icons.slint";
+
+// ---------- liste satırları ----------
+
+// ZArchiver "Detailed" satırı: ikon + ad + (öğe sayısı/boyut) + sağda tarih (49,5dp)
+export component FileRow inherits Rectangle {
+    in property <RowData> item;
+    in property <bool> show-time;
+    callback tapped;
+    callback icon-tapped;
+    callback long-pressed;
+    property <bool> long-fired: false;
+    height: 49.5px;
+    background: root.item.selected ? Theme.selected : (ta.pressed ? Theme.press : transparent);
+
+    ta := TouchArea {
+        changed pressed => { if (self.pressed) { root.long-fired = false; } }
+        clicked => { if (root.long-fired) { root.long-fired = false; } else { root.tapped(); } }
+    }
+    Timer {
+        interval: 450ms;
+        running: ta.pressed && !root.long-fired;
+        triggered => { root.long-fired = true; root.long-pressed(); }
+    }
+    if root.item.kind == 1 : FolderIcon { x: 6.2px; y: 6.8px; glyph: root.item.glyph; }
+    if root.item.kind == 2 : FolderIcon { x: 6.2px; y: 6.8px; glyph: 9; }
+    if root.item.kind == 0 : FileThumb { x: 7.2px; y: 1.25px; icon: root.item.icon; }
+    Text { x: 57.2px; y: 6px; width: root.width - 57.2px - 12px; text: root.item.name; color: Theme.text; font-size: 16px; overflow: elide; }
+    Text { x: 57.2px; y: 33px; width: root.width - 57.2px - 84px; text: root.item.info; color: Theme.text2; font-size: 9.5px; overflow: elide; }
+    if root.show-time : Text { x: root.width - 88px; y: 33px; width: 80px; text: root.item.date; color: Theme.text2; font-size: 9.5px; horizontal-alignment: right; }
+    TouchArea { x: 0px; y: 0px; width: 54px; height: parent.height; clicked => { root.icon-tapped(); } }
+}
+
+// "Compact": tek satır, küçük simge
+export component CompactRow inherits Rectangle {
+    in property <RowData> item;
+    in property <bool> show-time;
+    callback tapped;
+    callback icon-tapped;
+    callback long-pressed;
+    property <bool> long-fired: false;
+    height: 34px;
+    background: root.item.selected ? Theme.selected : (ta.pressed ? Theme.press : transparent);
+    ta := TouchArea {
+        changed pressed => { if (self.pressed) { root.long-fired = false; } }
+        clicked => { if (root.long-fired) { root.long-fired = false; } else { root.tapped(); } }
+    }
+    Timer {
+        interval: 450ms;
+        running: ta.pressed && !root.long-fired;
+        triggered => { root.long-fired = true; root.long-pressed(); }
+    }
+    if root.item.kind != 0 : FolderIcon { x: 6px; y: 4.5px; width: 30px; glyph: root.item.kind == 2 ? 9 : root.item.glyph; }
+    if root.item.kind == 0 : FileThumb { x: 10px; y: 3px; width: 24px; height: 27px; icon: root.item.icon; }
+    Text { x: 44px; width: root.width - 44px - 120px; height: root.height; text: root.item.name; color: Theme.text; font-size: 14px; vertical-alignment: center; overflow: elide; }
+    Text { x: root.width - 118px; width: 110px; height: root.height; text: root.item.info; color: Theme.text2; font-size: 9.5px; vertical-alignment: center; horizontal-alignment: right; }
+    TouchArea { x: 0px; y: 0px; width: 44px; height: parent.height; clicked => { root.icon-tapped(); } }
+}
+
+export component GridCell inherits Rectangle {
+    in property <RowData> item;
+    callback tapped;
+    callback long-pressed;
+    property <bool> long-fired: false;
+    background: root.item.selected ? Theme.selected : (ta.pressed ? Theme.press : transparent);
+    ta := TouchArea {
+        changed pressed => { if (self.pressed) { root.long-fired = false; } }
+        clicked => { if (root.long-fired) { root.long-fired = false; } else { root.tapped(); } }
+    }
+    Timer {
+        interval: 450ms;
+        running: ta.pressed && !root.long-fired;
+        triggered => { root.long-fired = true; root.long-pressed(); }
+    }
+    Rectangle {
+        y: 6px; width: 44px; height: 47px; x: (parent.width - 44px) / 2;
+        if root.item.kind == 1 : FolderIcon { y: 5px; glyph: root.item.glyph; }
+        if root.item.kind == 2 : FolderIcon { y: 5px; glyph: 9; }
+        if root.item.kind == 0 : FileThumb { x: 1px; icon: root.item.icon; }
+    }
+    Text { x: 4px; y: 56px; width: parent.width - 8px; height: 30px; text: root.item.name; color: Theme.text; font-size: 11px; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
+}
+
+// ---------- diyalog parçaları ----------
+
+export component DBtn inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    height: 44px;
+    width: max(64px, t.preferred-width + 24px);
+    t := Text { x: 12px; text: root.label; color: Theme.accent; font-size: 15px; font-weight: 500; vertical-alignment: center; }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component DialogBox inherits Rectangle {
+    in property <string> title;
+    in property <length> dw: 342px;
+    in property <bool> menu-button: false;
+    callback menu-clicked;
+    width: root.dw;
+    background: Theme.dialog;
+    border-radius: 4px;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #00000099;
+    height: vl.preferred-height;
+    TouchArea { }
+    vl := VerticalLayout {
+        padding-top: 14px; padding-bottom: 6px; padding-left: 14px; padding-right: 14px; spacing: 8px;
+        Rectangle {
+            height: 40px;
+            Text { x: 17px; y: 0px; width: parent.width - 70px; height: parent.height; text: root.title; color: Theme.text; font-size: 21px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+            if root.menu-button : Rectangle {
+                x: parent.width - 36px; width: 36px; height: parent.height;
+                Path { x: 14px; y: 8px; width: 8px; height: 24px; viewbox-width: 8; viewbox-height: 24; fill: Theme.text; commands: "M4 2a2 2 0 1 0 0.01 0 M4 10a2 2 0 1 0 0.01 0 M4 18a2 2 0 1 0 0.01 0"; }
+                TouchArea { clicked => { root.menu-clicked(); } }
+            }
+        }
+        @children
+    }
+}
+
+// Etiketli, alt çizgili giriş alanı (ZArchiver diyalog girişi)
+export component FieldInput inherits Rectangle {
+    in-out property <string> value;
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> secret: false;
+    in property <bool> autofocus: true;
+    in property <bool> eye: false;
+    in property <length> right-pad: 0px;
+    callback accepted;
+    property <bool> reveal: false;
+    height: root.label == "" ? 40px : 64px;
+    property <length> top: root.label == "" ? 0px : 22px;
+    if root.label != "" : Text { x: 4px; y: 0px; width: parent.width; text: root.label; color: Theme.label; font-size: 15px; }
+    ti := TextInput {
+        x: 8px; y: root.top; width: parent.width - 16px - root.right-pad - (root.eye ? 36px : 0px); height: 34px;
+        text <=> root.value;
+        color: Theme.text; font-size: 20px; font-weight: 600; single-line: true; vertical-alignment: center;
+        input-type: (root.secret && !root.reveal) ? InputType.password : InputType.text;
+        accepted => { root.accepted(); }
+    }
+    if root.value == "" && root.hint != "" : Text { x: 8px; y: root.top; width: parent.width - 16px; height: 34px; text: root.hint; color: Theme.label; font-size: 18px; vertical-alignment: center; }
+    Rectangle { x: 0px; y: root.top + 36px; width: parent.width - root.right-pad; height: 2px; background: ti.has-focus ? Theme.accent : Theme.underline; }
+    if root.eye : Rectangle {
+        x: parent.width - 36px - root.right-pad; y: root.top; width: 36px; height: 34px;
+        if !root.reveal : IconEye { x: 6px; y: 5px; tint: Theme.accent; }
+        if root.reveal : IconEyeOff { x: 6px; y: 5px; tint: Theme.accent; }
+        TouchArea { clicked => { root.reveal = !root.reveal; } }
+    }
+    init => { if (root.autofocus) { ti.focus(); } }
+}
+
+// Açılır liste alanı (ZArchiver "spinner")
+export component Spinner inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    callback clicked;
+    height: 58px;
+    Text { x: 4px; y: 0px; width: parent.width - 8px; text: root.label; color: Theme.label; font-size: 15px; overflow: elide; }
+    Text { x: 8px; y: 22px; width: parent.width - 40px; height: 30px; text: root.value; color: Theme.text; font-size: 20px; vertical-alignment: center; overflow: elide; }
+    IconDropdown { x: parent.width - 30px; y: 26px; tint: Theme.underline; }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component CheckRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled;
+    height: 40px;
+    opacity: root.enabled ? 1.0 : 0.4;
+    Rectangle {
+        x: 4px; y: 9px; width: 22px; height: 22px; border-radius: 3px;
+        border-width: 2px; border-color: root.on ? Theme.accent : Theme.underline;
+        background: root.on ? Theme.accent : transparent;
+        if root.on : IconCheck { x: 1px; y: 1px; width: 16px; height: 16px; tint: Theme.dialog; }
+    }
+    Text { x: 40px; width: parent.width - 44px; text: root.label; color: Theme.text; font-size: 15px; vertical-alignment: center; }
+    TouchArea { enabled: root.enabled; clicked => { root.toggled(); } }
+}
+
+// Arama çipi (renkli çerçeve + simge + ad). kind: 0 klasör 1 apk 2 arşiv 3 ses 4 belge 5 resim 6 video
+export component Chip inherits Rectangle {
+    in property <int> kind;
+    in property <string> label;
+    in property <color> tone;
+    in property <bool> on;
+    callback clicked;
+    height: 36px;
+    width: (root.label == "" ? 0px : t.preferred-width) + 44px;
+    border-radius: 18px;
+    border-width: 1.5px;
+    border-color: root.tone;
+    background: root.on ? root.tone.with-alpha(0.30) : transparent;
+    Rectangle {
+        x: 10px; y: 8px; width: 20px; height: 20px;
+        if root.kind == 0 : MenuIcon { kind: 14; tint: root.tone; }
+        if root.kind == 1 : IconApk { tint: root.tone; }
+        if root.kind == 2 : MenuIcon { kind: 16; tint: root.tone; }
+        if root.kind == 3 : IconHeadphones { tint: root.tone; }
+        if root.kind == 4 : IconDoc { tint: root.tone; }
+        if root.kind == 5 : IconImage { tint: root.tone; }
+        if root.kind == 6 : IconVideo { tint: root.tone; }
+    }
+    t := Text { x: 36px; text: root.label; color: Theme.toolbar-fg; font-size: 14px; vertical-alignment: center; }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// Görünüm/sıralama paneli hücresi (simge + seçili alt çizgi + etiket)
+export component PanelCell inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    callback clicked;
+    width: 48px;
+    height: 56px;
+    @children
+    Rectangle { x: 5px; y: 31px; width: 38px; height: 4px; background: root.on ? Theme.fab : transparent; }
+    Text { y: 38px; width: parent.width; text: root.label; color: Theme.toolbar-fg; font-size: 9.5px; horizontal-alignment: center; }
+    TouchArea { clicked => { root.clicked(); } }
+}
